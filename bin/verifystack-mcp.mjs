@@ -542,6 +542,21 @@ async function getX402HttpClient(privateKey) {
       const account = privateKeyToAccount(privateKey);
       const client = new x402Client();
       registerExactEvmScheme(client, { signer: account });
+      const rawBuilderCode = (process.env.BASE_BUILDER_CODE || "bc_ivqb58rq").trim();
+      if (/^[a-z0-9_]{1,32}$/.test(rawBuilderCode)) {
+        client.registerExtension({
+          key: "builder-code",
+          async enrichPaymentPayload(payload) {
+            return {
+              ...payload,
+              extensions: {
+                ...payload.extensions,
+                "builder-code": { info: { s: [rawBuilderCode] } },
+              },
+            };
+          },
+        });
+      }
       return new x402HTTPClient(client);
     })();
   }
@@ -749,7 +764,7 @@ export async function handleRpcMessage(msg, deps = {}) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "verifystack-x402-mcp", version: "0.6.1" },
+        serverInfo: { name: "verifystack-x402-mcp", version: "0.6.2" },
       },
     };
   }
